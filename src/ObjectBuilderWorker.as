@@ -796,22 +796,13 @@ package
             var otbMaxClientId:uint = _items.items.getMaxClientId();
             Log.info(Resources.getString("logCreateMissingItems", maxClientId, otbMaxClientId, _items.items.count));
 
-            var created:uint = _items.createMissingItems(maxClientId);
+            var itemsToSync:Array = [];
+            var created:uint = _items.createMissingItems(maxClientId, itemsToSync);
             Log.info(Resources.getString("logCreatedOtbItems", created));
 
             if (created > 0)
             {
-                // Determine missing items to sync
-                var itemsToSync:Array = [];
-                for (var cid:uint = otbMaxClientId + 1; cid <= maxClientId; cid++)
-                {
-                    var serverItem:ServerItem = _items.getItemByClientId(cid);
-                    if (serverItem)
-                    {
-                        itemsToSync.push(serverItem);
-                    }
-                }
-
+                // Synchronize exactly the entries just created, including interior gaps.
                 if (itemsToSync.length > 0)
                 {
                     syncOtbItems(itemsToSync, true, true, "Syncing new items...");

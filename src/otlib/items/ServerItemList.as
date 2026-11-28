@@ -237,41 +237,34 @@ package otlib.items
         }
 
         /**
-         * Creates missing items for Client IDs that don't have server items.
-         * This is used to sync OTB with dat when dat has more items.
+         * Creates server items for every unmapped client ID in the DAT item range.
+         * Existing mappings, including aliases, are left unchanged.
          *
          * @param maxClientId Maximum client ID from tibia.dat
+         * @param createdItems Optional output list of the new server items to synchronize
          * @return Number of items created
          */
-        public function createMissingItems(maxClientId:uint):uint
+        public function createMissingItems(maxClientId:uint, createdItems:Array = null):uint
         {
-            var lastClientId:uint = 0;
-
-            // Find the highest client ID currently in use
-            for each (var item:ServerItem in _items)
-            {
-                if (item.clientId > lastClientId)
-                    lastClientId = item.clientId;
-            }
-
             var created:uint = 0;
-
-            // Create items for missing client IDs
-            if (lastClientId < maxClientId)
+            // DAT item IDs start at 100. A later mapping does not imply that earlier
+            // client IDs have entries: imports and explicit remaps can leave gaps.
+            for (var cid:uint = 100; cid <= maxClientId; cid++)
             {
-                for (var cid:uint = lastClientId + 1; cid <= maxClientId; cid++)
-                {
-                    var newItem:ServerItem = new ServerItem();
-                    newItem.id = _maxId + 1;
-                    newItem.clientId = cid;
-                    newItem.spriteHash = new flash.utils.ByteArray();
-                    newItem.spriteHash.length = 16;
+                if (hasClientId(cid))
+                    continue;
 
-                    add(newItem);
-                    created++;
-                }
+                var newItem:ServerItem = new ServerItem();
+                newItem.id = Math.max(100, _maxId + 1);
+                newItem.clientId = cid;
+                newItem.spriteHash = new flash.utils.ByteArray();
+                newItem.spriteHash.length = 16;
+
+                add(newItem);
+                if (createdItems)
+                    createdItems.push(newItem);
+                created++;
             }
-
             return created;
         }
 

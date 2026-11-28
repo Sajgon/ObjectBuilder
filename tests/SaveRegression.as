@@ -55,6 +55,7 @@ package
                 Log.commnunicator = new TestCommunicator();
                 testDirectory = new File(event.arguments[0]);
                 testDirectory.createDirectory();
+                missingItemGaps();
                 fixture = event.arguments.length > 1 ? event.arguments[1] : null;
                 version = new Version();
                 version.value = 1098; version.valueStr = "10.98";
@@ -182,6 +183,44 @@ package
             }
             catch (error:Error) { fail(error); }
         }
+        private function missingItemGaps():void
+        {
+            var list:ServerItemList = new ServerItemList();
+            var first:ServerItem = new ServerItem();
+            first.id = 500; first.clientId = 100; first.nameXml = "keep first";
+            list.add(first);
+            var last:ServerItem = new ServerItem();
+            last.id = 900; last.clientId = 104; last.nameXml = "keep last";
+            list.add(last);
+            var alias:ServerItem = new ServerItem();
+            alias.id = 700; alias.clientId = 100;
+            list.add(alias);
+            var outside:ServerItem = new ServerItem();
+            outside.id = 800; outside.clientId = 110;
+            list.add(outside);
+
+            var created:Array = [];
+            check(list.createMissingItems(105, created) == 4, "fill interior gaps and an unmapped last DAT item even with a higher mapping");
+            check(created.length == 4 && list.count == 8, "return only newly created entries for worker synchronization");
+            for (var i:uint = 0; i < created.length; i++)
+            {
+                var expectedClient:uint = i < 3 ? 101 + i : 105;
+                check(created[i].id == 901 + i && created[i].clientId == expectedClient,
+                    "allocate a unique server ID for missing client " + expectedClient);
+            }
+            check(list.getItemById(500) === first && first.nameXml == "keep first", "preserve existing first mapping and attributes");
+            check(list.getItemById(900) === last && last.nameXml == "keep last", "preserve existing last mapping and attributes");
+            check(list.getItemsByClientId(100).length == 2 && list.getItemById(700) === alias, "preserve existing client aliases");
+            check(list.getItemById(800) === outside, "preserve existing mappings above the DAT range");
+            created = [];
+            check(list.createMissingItems(105, created) == 0 && created.length == 0 && list.count == 8,
+                "repeating create missing items is idempotent");
+            var empty:ServerItemList = new ServerItemList();
+            check(empty.createMissingItems(99) == 0 && empty.count == 0, "do not create reserved client IDs below 100");
+            check(empty.createMissingItems(100) == 1 && empty.getItemById(100).clientId == 100,
+                "an empty OTB starts at valid client and server ID 100");
+        }
+
         private function malformedSprite():void
         {
             var file:File=testDirectory.resolvePath("malformed.spr");

@@ -5,6 +5,15 @@ This patched build is based on upstream Object Builder 0.6.0 and labelled
 coexist with an older installation. Launch `ObjectBuilder.exe` and open your
 DAT/SPR project and server items as usual.
 
+## Create missing items
+
+Create missing items fills every unmapped client ID from 100 through the DAT's
+last item, including gaps below existing OTB entries. Existing server mappings,
+aliases and attributes are preserved. New entries get unused server IDs above
+the current maximum, and their flags, names and hashes are synchronized from
+the DAT and sprites before the list is refreshed. Running it again creates no
+duplicates. Explicit remapping of an existing server item remains separate.
+
 ## Compile As server exports
 
 Server definitions and binaries are exported only when Enable Export is on.
